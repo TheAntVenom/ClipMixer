@@ -1,0 +1,861 @@
+<Window x:Class="AntVenomClipMixer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AntVenom's Clip Mixer" Height="880" Width="1300" MinWidth="1020" MinHeight="720"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded" Closing="Window_Closing"
+        Icon="pack://application:,,,/AntVenomClipMixer;component/Icon.ico"
+        Background="{DynamicResource AvBgBrush}" Foreground="{DynamicResource AvTextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" AllowDrop="True" Drop="Window_Drop">
+    <Grid x:Name="RootLayoutGrid" Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Single-Line Mode Navigation Bar (Dynamic MinWidth computed from rendered metrics on load & DPI changes) -->
+        <Border x:Name="TopNavBorder" Grid.Row="0" Background="{DynamicResource AvSurfaceBrush}" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,0,0,12">
+            <StackPanel x:Name="TopMenuStack" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0">
+                    <Image Source="pack://application:,,,/AntVenomClipMixer;component/Icon.ico" Width="22" Height="22" Margin="0,0,9,0" VerticalAlignment="Center" Cursor="Hand" RenderOptions.BitmapScalingMode="HighQuality" MouseLeftButtonUp="ImgBrandIcon_MouseLeftButtonUp"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtAppBrandTitle" Text="AntVenom's Clip Mixer" FontSize="17" FontWeight="Bold"/>
+                        <TextBlock x:Name="TxtAppVersionSub" Text="v1.0.0" FontSize="11" Foreground="{DynamicResource AvSubBrush}" Visibility="Collapsed" Margin="0,-2,0,-2"/>
+                    </StackPanel>
+                </StackPanel>
+                <RadioButton x:Name="TabEncode" GroupName="MainNavTabs" Style="{StaticResource ModeSelectorRadioStyle}" Content="Encode" IsChecked="True" Checked="ModeTab_Checked"/>
+                <RadioButton x:Name="TabCombine" GroupName="MainNavTabs" Style="{StaticResource ModeSelectorRadioStyle}" Content="Combine" Checked="ModeTab_Checked"/>
+                <RadioButton x:Name="TabExtract" GroupName="MainNavTabs" Style="{StaticResource ModeSelectorRadioStyle}" Content="Clip &amp; Mix" Checked="ModeTab_Checked"/>
+                <RadioButton x:Name="TabSettings" GroupName="MainNavTabs" Style="{StaticResource ModeSelectorRadioStyle}" Content="Settings" Checked="ModeTab_Checked" Margin="0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Row 1: Genuine First-Run Welcome Banner -->
+        <Border x:Name="FirstRunBanner" Grid.Row="1" Visibility="Collapsed" Background="{DynamicResource AvSurfaceBrush}" BorderBrush="{DynamicResource AvAccentBrush}" BorderThickness="1.5" CornerRadius="6" Padding="14,12" Margin="0,0,0,12">
+            <StackPanel>
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="First-Run Welcome Setup — Default Encoders, Extensions &amp; Bitrates" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                    <Button x:Name="BtnWelcomeCopyEncoders" Grid.Column="1" Content="Copy: ffmpeg -encoders (Opens CMD, Right-Click to Paste)" Click="BtnWelcomeCopyEncoders_Click" VerticalAlignment="Center" Padding="10,4"/>
+                </Grid>
+                <TextBlock Text="Shown once when %AppData%\AntVenom\ClipMixer\Settings.json does not exist yet. Confirm your default codecs, output extensions (blank = match input), and video/audio bitrates below (changeable anytime in Settings)." Foreground="{DynamicResource AvSubBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                <!-- Welcome Row 1: Video Codecs & Output Extensions -->
+                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,4">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,14,3">
+                        <TextBlock Text="Lossless Codec:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox x:Name="TxtWelcomeLossless" Width="125" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="WelcomeField_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,20,3">
+                        <TextBlock Text="Lossless Ext:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <Grid Width="72">
+                            <TextBox x:Name="TxtWelcomeExtLossless" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="WelcomeField_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}" ToolTip="Output extension (e.g. mov, avi, mkv). Leave blank to match input container."/>
+                            <TextBlock x:Name="TxtWelcomeExtLosslessHint" Text="match" IsHitTestVisible="False" VerticalAlignment="Center" Margin="7,0,6,0" FontSize="11.5" Foreground="{DynamicResource AvSubBrush}" Opacity="0.65"/>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,14,3">
+                        <TextBlock Text="Compressed Codec:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox x:Name="TxtWelcomeCompressed" Width="125" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="WelcomeField_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,0,3">
+                        <TextBlock Text="Compressed Ext:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <Grid Width="72">
+                            <TextBox x:Name="TxtWelcomeExtCompressed" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="WelcomeField_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}" ToolTip="Output extension (e.g. mp4, mkv, mov). Leave blank to match input container."/>
+                            <TextBlock x:Name="TxtWelcomeExtCompressedHint" Text="match" IsHitTestVisible="False" VerticalAlignment="Center" Margin="7,0,6,0" FontSize="11.5" Foreground="{DynamicResource AvSubBrush}" Opacity="0.65"/>
+                        </Grid>
+                    </StackPanel>
+                </WrapPanel>
+
+                <!-- Welcome Row 2: Compressed Quality / Bitrate + Audio Re-Encode Codec & Bitrate -->
+                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,4">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,14,3">
+                        <TextBlock Text="Quality Mode:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="CmbWelcomeQualityProfile" Width="128" SelectionChanged="CmbWelcomeQualityProfile_SelectionChanged">
+                            <ComboBoxItem Content="NVENC_QP"/>
+                            <ComboBoxItem Content="BITRATE"/>
+                            <ComboBoxItem Content="CRF"/>
+                            <ComboBoxItem Content="CUSTOM"/>
+                            <ComboBoxItem Content="NONE"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,20,3">
+                        <TextBlock Text="Quality Value:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox x:Name="TxtWelcomeQualityVal" Width="64" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="WelcomeField_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                    </StackPanel>
+                    <StackPanel x:Name="PanelWelcomeCustomQualityTemplate" Visibility="Collapsed" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,20,3">
+                        <TextBlock Text="Custom ({Q}/{BR}):" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox x:Name="TxtWelcomeQualityCustomTemplate" Width="170" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="WelcomeField_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,14,3">
+                        <TextBlock Text="Audio Re-Encode Codec:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox x:Name="TxtWelcomeAudCodec" Width="76" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="WelcomeField_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,0,3">
+                        <TextBlock Text="Audio Bitrate:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox x:Name="TxtWelcomeAudBitrate" Width="76" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="WelcomeField_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                    </StackPanel>
+                </WrapPanel>
+
+                <TextBlock x:Name="TxtWelcomeQualityHint" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="{DynamicResource AvSubBrush}" TextWrapping="Wrap" Margin="0,1,0,6"/>
+
+                <!-- Welcome Row 3: Optional ffmpeg.exe + Save & Continue -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,2">
+                            <TextBlock Text="Optional ffmpeg.exe:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Grid Width="255">
+                                <TextBox x:Name="TxtWelcomeFfmpeg" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="WelcomeField_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                <TextBlock x:Name="TxtWelcomeFfmpegPlaceholder"
+                                           IsHitTestVisible="False"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0,8,0"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </Grid>
+                            <Button Content="Browse..." Click="BtnBrowseWelcomeFfmpegExe_Click" Padding="10,3" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </WrapPanel>
+                    <Button x:Name="BtnSaveWelcome" Grid.Column="1" Content="Save &amp; Continue" Click="BtnSaveWelcome_Click" Padding="16,5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Row 2 (*): Bounded Split Workspace -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ColLeftClips" Width="380"/>
+                <ColumnDefinition x:Name="ColLeftSpacer" Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Column: Per-Mode Segregated Open Videos List (Filenames Only) + 5-Line Selected Clip Details Box Below -->
+            <Border x:Name="BorderLeftClips" Grid.Column="0" Background="{DynamicResource AvSurfaceBrush}" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button x:Name="BtnSelectFiles" Content="Open Videos..." Click="BtnSelectFiles_Click" Padding="12,6" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                        <Button Content="Clear" Click="BtnClearFiles_Click" Padding="10,6"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtClipCountSummary" DockPanel.Dock="Top" Text="0 clips selected · Click a file below for full details" Foreground="{DynamicResource AvSubBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                    <!-- Dedicated 5-Line Selected File Info Box at the Very Bottom of the Open Videos Panel -->
+                    <Border DockPanel.Dock="Bottom"
+                            Margin="0,10,0,0"
+                            Padding="10,8"
+                            MinHeight="104"
+                            CornerRadius="5"
+                            Background="{DynamicResource AvFieldBgBrush}"
+                            BorderBrush="{DynamicResource AvBorderBrush}"
+                            BorderThickness="1">
+                        <TextBlock x:Name="TxtSelectedClipInfo"
+                                   FontFamily="Cascadia Mono, Consolas"
+                                   FontSize="11.5"
+                                   LineHeight="18"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource AvFieldTextBrush}"
+                                   Text="Select a clip in the list above to inspect its codec, resolution, audio tracks, duration, and file size."/>
+                    </Border>
+
+                    <!-- Clean Filename-Only Scrollable ListBox + Centered Empty-State Drag & Drop Hint -->
+                    <Grid>
+                        <ListBox x:Name="ClipsListBox"
+                                 SelectionChanged="ClipsListBox_SelectionChanged"
+                                 VirtualizingPanel.IsVirtualizing="True"
+                                 VirtualizingPanel.VirtualizationMode="Recycling"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 Background="{DynamicResource AvFieldBgBrush}"
+                                 Foreground="{DynamicResource AvFieldTextBrush}"
+                                 BorderBrush="{DynamicResource AvBorderBrush}"/>
+                        <TextBlock x:Name="TxtEmptyClipsHint"
+                                   Text="Drag &amp; Drop, or click Open Videos"
+                                   IsHitTestVisible="False"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="18"
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource AvSubBrush}"/>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- Right Column: Contextual Panels (Becomes transparent in Settings so the 3 segregated Settings boxes stand on their own!) -->
+            <Border x:Name="BorderRightWorkspace" Grid.Column="2" Background="{DynamicResource AvSurfaceBrush}" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="18,16,8,16">
+                <ScrollViewer x:Name="RightWorkspaceScroll" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,18,0">
+                        <!-- Combine Multiple Clips -->
+                        <StackPanel x:Name="PanelCombine" Visibility="Collapsed" Margin="0,0,0,16">
+                            <TextBlock Text="Combine Multiple Videos into One Video" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <TextBlock Text="Select 2 or more clips on the left. ffprobe automatically verifies stream compatibility before allowing fast stream-copy concatenation." Foreground="{DynamicResource AvSubBrush}" FontSize="12.5" Margin="0,0,0,12" TextWrapping="Wrap"/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <RadioButton x:Name="RbCombineNoReencode" GroupName="CombineCodecTarget" Style="{StaticResource ModeSelectorRadioStyle}" IsChecked="True" Checked="CombineModeRadio_Changed" Margin="0,0,10,0">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="No Re-encode" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Fast Stream Copy" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource AvSubBrush}" Margin="0,-1,0,0"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="RbCombineCompressed" GroupName="CombineCodecTarget" Style="{StaticResource ModeSelectorRadioStyle}" Checked="CombineModeRadio_Changed" Margin="0,0,10,0">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Compressed" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="TxtCombineCompressedCodecSub" Text="h264" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource AvSubBrush}" Margin="0,-1,0,0"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="RbCombineLossless" GroupName="CombineCodecTarget" Style="{StaticResource ModeSelectorRadioStyle}" Checked="CombineModeRadio_Changed" Margin="0">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Lossless" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="TxtCombineLosslessCodecSub" Text="prores" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource AvSubBrush}" Margin="0,-1,0,0"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <Border x:Name="InfoMismatchBadge" Visibility="Collapsed" Width="22" Height="22" CornerRadius="11" BorderBrush="#D97706" BorderThickness="1.5" Margin="12,0,0,0" VerticalAlignment="Center" Cursor="Help"
+                                        ToolTipService.InitialShowDelay="50" ToolTip="Detected differences, so you must re-encode to run this operation">
+                                    <TextBlock Text="i" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#F59E0B" FontSize="12"/>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Extract Clip(s) Using Timecodes (Multi-Clip Single-Line Rows) -->
+                        <StackPanel x:Name="PanelExtract" Visibility="Collapsed" Margin="0,0,0,12">
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Extract Clip Using Timecodes" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                                <Button Grid.Column="1" Content="Open Video" Click="BtnOpenVideo_Click" VerticalAlignment="Center" Padding="12,5"/>
+                            </Grid>
+
+                            <Border Background="{DynamicResource AvFieldBgBrush}" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14,12" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="Trim Window" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AvSubBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <Border Background="{DynamicResource AvBgBrush}" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="2">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <RadioButton x:Name="RbClipUnitSeconds" GroupName="ClipTrimUnitGroup" Style="{StaticResource ClipUnitRadioStyle}" Content="Seconds" IsChecked="True" Checked="ClipTrimUnit_Checked" ToolTip="Trim in HH:MM:SS or HH:MM:SS.mmm"/>
+                                                    <RadioButton x:Name="RbClipUnitFrames" GroupName="ClipTrimUnitGroup" Style="{StaticResource ClipUnitRadioStyle}" Content="Frames" Checked="ClipTrimUnit_Checked" Margin="2,0,0,0" ToolTip="Trim by frame number"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <TextBlock x:Name="TxtClipUnitHint" Text="HH:MM:SS.mmm" FontSize="11" Foreground="{DynamicResource AvSubBrush}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                        </StackPanel>
+                                        <Button x:Name="BtnAddClipRange" Grid.Column="1" Content="Add a Clip" Click="BtnAddClipRange_Click" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="12,4" FontWeight="SemiBold" ToolTip="Add another start/end clip range to export from this video"/>
+                                    </Grid>
+
+                                    <ScrollViewer x:Name="ScrollClipTrimRows"
+                                                  MaxHeight="149"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  PreviewMouseWheel="FlagCookbookScroll_PreviewMouseWheel">
+                                        <StackPanel x:Name="StackClipTrimRows" Margin="0,0,8,0"/>
+                                    </ScrollViewer>
+
+                                    <!-- Multi-Clip Stitch / Export as One Combined Video Option (Visible when 2+ clips are in Trim Window) -->
+                                    <Border x:Name="BorderClipCombineRow"
+                                            Visibility="Collapsed"
+                                            BorderBrush="{DynamicResource AvBorderBrush}"
+                                            BorderThickness="0,1,0,0"
+                                            Margin="0,10,0,0"
+                                            Padding="0,10,0,0">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,2">
+                                                <CheckBox x:Name="ChkCombineClipRanges"
+                                                          Content="Export All Clips as One Video"
+                                                          FontWeight="SemiBold"
+                                                          Foreground="{DynamicResource AvTextBrush}"
+                                                          VerticalAlignment="Center"
+                                                          Checked="ClipCombineOption_Changed"
+                                                          Unchecked="ClipCombineOption_Changed"
+                                                          ToolTip="Stitch every clip in the Trim Window above in exact list order into one combined output video. Imported external audio tracks span across the full combined video. Without Re-encode Video, temporary segments are written to the output folder while it runs."/>
+                                                <TextBlock x:Name="TxtCombineClipsDurationSub"
+                                                           Text=""
+                                                           FontFamily="Cascadia Mono, Consolas"
+                                                           FontSize="11.5"
+                                                           Foreground="{DynamicResource AvSubBrush}"
+                                                           VerticalAlignment="Center"
+                                                           Margin="8,0,0,0"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Re-encode Video: off = stream copy on keyframes, on = any frame -->
+                            <Border Background="{DynamicResource AvFieldBgBrush}" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14,9" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <CheckBox x:Name="ChkClipReencodeVideo" Content="Re-encode Video" FontWeight="SemiBold" Foreground="{DynamicResource AvTextBrush}" VerticalAlignment="Center" Margin="0,0,18,0"
+                                                  Checked="ClipReencodeVideo_Changed" Unchecked="ClipReencodeVideo_Changed"/>
+                                        <Border x:Name="PanelClipVideoModes" Background="{DynamicResource AvBgBrush}" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="2">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="RbClipVideoCompressed" GroupName="ClipVideoModeGroup" Style="{StaticResource ClipUnitRadioStyle}" Content="Compressed (h264)" IsChecked="True" Checked="ClipReencodeVideo_Changed" ToolTip="Uses your Compressed codec, quality and extension from Settings"/>
+                                                <RadioButton x:Name="RbClipVideoLossless" GroupName="ClipVideoModeGroup" Style="{StaticResource ClipUnitRadioStyle}" Content="Lossless (prores)" Margin="2,0,0,0" Checked="ClipReencodeVideo_Changed" ToolTip="Uses your Lossless codec and extension from Settings"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="TxtClipReencodeVideoHint" FontSize="11" Foreground="{DynamicResource AvSubBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Single-Line Re-encode Audio Box (Forcefully checks with tooltip overlay when audio modifications require re-encoding) -->
+                            <Border x:Name="BorderClipAudioReencode"
+                                    Background="{DynamicResource AvFieldBgBrush}"
+                                    BorderBrush="{DynamicResource AvBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="14,9"
+                                    ToolTipService.InitialShowDelay="120"
+                                    ToolTipService.ShowDuration="15000">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <CheckBox x:Name="ChkClipReencodeAudio"
+                                              Content="Re-encode Audio"
+                                              FontWeight="SemiBold"
+                                              Foreground="{DynamicResource AvTextBrush}"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,18,0"
+                                              ToolTipService.InitialShowDelay="120"
+                                              ToolTipService.ShowDuration="15000"
+                                              Checked="ClipReencodeAudio_Changed"
+                                              Unchecked="ClipReencodeAudio_Changed"/>
+                                    <StackPanel x:Name="PanelClipReencodeCodecFields" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Codec:" Foreground="{DynamicResource AvSubBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBox x:Name="TxtInjectAudCodec" Width="84" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="InjectAudioCodec_TextChanged" Background="{DynamicResource AvBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}" Margin="0,0,14,0"/>
+                                        <TextBlock Text="Bitrate:" Foreground="{DynamicResource AvSubBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBox x:Name="TxtInjectAudBitrate" Width="74" Padding="6,3" FontFamily="Cascadia Mono, Consolas" TextChanged="InjectAudioCodec_TextChanged" Background="{DynamicResource AvBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Encode & Combine Video Section + Distinct Drawn Box for "Video Options" -->
+                        <StackPanel x:Name="PanelVideoSection" Visibility="Visible" Margin="0,0,0,16">
+                            <TextBlock x:Name="TxtReencodeHeading" Text="Encode Video(s)" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                            <!-- Encode Mode Selector: Compressed & Lossless Buttons with Codec Sub-text (Retaining Separate Profiles!) -->
+                            <StackPanel x:Name="PanelEncodeModeToggle" Orientation="Horizontal" Margin="0,0,0,14">
+                                <RadioButton x:Name="RbEncodeCompressed" GroupName="EncodeSubModeGroup" Style="{StaticResource ModeSelectorRadioStyle}" IsChecked="True" Checked="EncodeSubMode_Checked">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Compressed" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="TxtEncodeCompressedCodecSub" Text="h264" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource AvSubBrush}" Margin="0,-1,0,0"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="RbEncodeLossless" GroupName="EncodeSubModeGroup" Style="{StaticResource ModeSelectorRadioStyle}" Checked="EncodeSubMode_Checked">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Lossless" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="TxtEncodeLosslessCodecSub" Text="prores" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource AvSubBrush}" Margin="0,-1,0,0"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="RbEncodeAudioOnly" GroupName="EncodeSubModeGroup" Style="{StaticResource ModeSelectorRadioStyle}" Checked="EncodeSubMode_Checked" Margin="0"
+                                             ToolTip="Extract the audio of every clip in the list. Each track is copied to its own file without re-encoding.">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Audio Only" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="no re-encode" FontSize="11" FontWeight="Normal" Foreground="{DynamicResource AvSubBrush}" Margin="0,-1,0,0"/>
+                                    </StackPanel>
+                                </RadioButton>
+                            </StackPanel>
+
+                            <TextBlock x:Name="TxtAudioOnlyHint" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource AvSubBrush}" Margin="0,-4,0,4"
+                                       Text="Every audio track of every clip is copied to its own file, named after the video. Turn on Audio Options to pick tracks, change volume, resample, or mix tracks into one file (those use the audio codec from Settings). Tip: drop a whole folder to add every video in it."/>
+
+                            <!-- Drawn Toggle Box for Video Options -->
+                            <CheckBox x:Name="ChkUseVideo"
+                                      Style="{StaticResource SectionToggleCheckBoxStyle}"
+                                      Content="Video Options"
+                                      Checked="VideoMasterToggle_Changed"
+                                      Unchecked="VideoMasterToggle_Changed"
+                                      Margin="0,0,0,8"/>
+
+                            <!-- Grayed Out Automatically When Video Options Is Unchecked -->
+                            <Border x:Name="BorderVideoOptionsBody"
+                                    BorderBrush="{DynamicResource AvBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="14,12"
+                                    IsEnabled="False"
+                                    Opacity="0.35">
+                                <StackPanel>
+                                    <TextBlock Text="Resolution &amp; Frame Rate (Leave Width/Height or FPS blank to keep original / Clip 01 dimensions)" Foreground="{DynamicResource AvSubBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                    <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,16,4">
+                                            <TextBlock Text="Width:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox x:Name="TxtVidW" Width="74" Padding="6,3" TextChanged="AnyOption_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,18,4">
+                                            <TextBlock Text="Height:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox x:Name="TxtVidH" Width="74" Padding="6,3" TextChanged="AnyOption_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="ChkStretch" Content="Stretch Source Footage?" Checked="AnyOption_Changed" Unchecked="AnyOption_Changed" VerticalAlignment="Center" Foreground="{DynamicResource AvTextBrush}" Margin="0,4,22,4"/>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,18,4">
+                                            <TextBlock Text="FPS:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox x:Name="TxtVidFps" Width="62" Padding="6,3" TextChanged="AnyOption_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="ChkInterp" Content="Motion Interpolation (minterpolate)" Checked="AnyOption_Changed" Unchecked="AnyOption_Changed" VerticalAlignment="Center" Foreground="{DynamicResource AvTextBrush}" Margin="0,4,0,4"/>
+                                    </WrapPanel>
+                                    <Border BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,20,3">
+                                                <TextBlock Text="Rotate:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <ComboBox x:Name="CmbVidRotate" Width="225" SelectionChanged="CmbVidRotate_SelectionChanged">
+                                                    <ComboBoxItem Tag="0" Content="0° (None)" IsSelected="True"/>
+                                                    <ComboBoxItem Tag="90" Content="90° Clockwise"/>
+                                                    <ComboBoxItem Tag="180" Content="180°"/>
+                                                    <ComboBoxItem Tag="270" Content="90° Counter-Clockwise (270°)"/>
+                                                </ComboBox>
+                                            </StackPanel>
+                                            <CheckBox x:Name="ChkVidFlipH" Content="Mirror (Horizontal Flip)" Checked="AnyOption_Changed" Unchecked="AnyOption_Changed" VerticalAlignment="Center" Foreground="{DynamicResource AvTextBrush}" Margin="0,3,20,3"/>
+                                            <CheckBox x:Name="ChkVidFlipV" Content="Vertical Flip" Checked="AnyOption_Changed" Unchecked="AnyOption_Changed" VerticalAlignment="Center" Foreground="{DynamicResource AvTextBrush}" Margin="0,3,0,3"/>
+                                        </WrapPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Universal Audio Options Section (Encode, Combine & Clip) -->
+                        <StackPanel x:Name="PanelAudioSection" Visibility="Visible" Margin="0,0,0,14">
+                            <!-- Drawn Toggle Box for Audio Options -->
+                            <CheckBox x:Name="ChkUseAudio"
+                                      Style="{StaticResource SectionToggleCheckBoxStyle}"
+                                      Content="Audio Options"
+                                      Checked="AudioMasterToggle_Changed"
+                                      Unchecked="AudioMasterToggle_Changed"
+                                      Margin="0,0,0,8"/>
+
+                            <!-- Grayed Out Automatically When Audio Options Is Unchecked -->
+                            <Border x:Name="BorderAudioOptionsBody"
+                                    BorderBrush="{DynamicResource AvBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="14,12"
+                                    IsEnabled="False"
+                                    Opacity="0.35">
+                                <StackPanel>
+                                    <!-- Universal Track Management System: Shuffle, Rename, Per-Track Volume %, External Stems & Combine onto 1 Track -->
+                                    <StackPanel x:Name="PanelUniversalAudioShuffle" Margin="0,0,0,12">
+                                        <DockPanel Margin="0,0,0,8">
+                                            <TextBlock x:Name="TxtUniversalAudioCount" DockPanel.Dock="Right" Text="0 active output tracks" VerticalAlignment="Center" Foreground="{DynamicResource AvSubBrush}" FontSize="12"/>
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <Button x:Name="BtnAddUniversalAudio" Content="Add Audio Files..." Click="BtnAddUniversalAudio_Click" Padding="12,5" FontWeight="SemiBold" Margin="0,2,8,2"/>
+                                                <CheckBox x:Name="ChkUniversalLimitToVideo" Style="{StaticResource ActionToggleCheckBoxStyle}" Content="End at Video Length" Checked="AnyOption_Changed" Unchecked="AnyOption_Changed" Margin="0,2,0,2" ToolTip="End output at the video's duration if imported/mixed audio runs longer than the video (prevents frozen end frames)"/>
+                                            </WrapPanel>
+                                        </DockPanel>
+
+                                        <Border Background="{DynamicResource AvFieldBgBrush}" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,0,8">
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <CheckBox x:Name="ChkUniversalCombineTracks" Content="Combine all selected tracks onto one track?" Checked="AnyOption_Changed" Unchecked="AnyOption_Changed" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AvTextBrush}" Margin="0,2,16,2"/>
+                                                <StackPanel x:Name="PanelUniversalCombinedTitle" Visibility="Collapsed" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,2">
+                                                    <TextBlock Text="Track Title:" FontSize="12" Foreground="{DynamicResource AvSubBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <TextBox x:Name="TxtUniversalCombinedTitle" Width="170" Padding="6,3" TextChanged="AnyOption_TextChanged" Background="{DynamicResource AvBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}" ToolTip="Optional title for the single combined audio track"/>
+                                                </StackPanel>
+                                            </WrapPanel>
+                                        </Border>
+
+                                        <Border Background="{DynamicResource AvFieldBgBrush}" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="5" MinHeight="110" MaxHeight="240" Padding="8">
+                                            <Grid>
+                                                <ScrollViewer VerticalScrollBarVisibility="Auto" PreviewMouseWheel="FlagCookbookScroll_PreviewMouseWheel">
+                                                    <StackPanel x:Name="StackUniversalAudioFiles"/>
+                                                </ScrollViewer>
+                                                <TextBlock x:Name="TxtEmptyUniversalAudioHint"
+                                                           Text="Open video(s) on the left or click Add Audio Files to shuffle, rename, volume-mix, or combine audio tracks"
+                                                           IsHitTestVisible="False"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           TextAlignment="Center"
+                                                           TextWrapping="Wrap"
+                                                           Margin="14"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource AvSubBrush}"/>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <!-- Preserved Audio Render Options (Force Sample Rate, Force Channels, Loudness Normalization) -->
+                                    <Border BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,18,4">
+                                                <CheckBox x:Name="ChkAudForceSr" Content="Force Sample Rate:" Checked="AnyOption_Changed" Unchecked="AnyOption_Changed" VerticalAlignment="Center" Foreground="{DynamicResource AvTextBrush}" Margin="0,0,6,0"/>
+                                                <TextBox x:Name="TxtAudSr" Width="72" Text="48000" Padding="5,3" TextChanged="AnyOption_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,18,4">
+                                                <CheckBox x:Name="ChkAudForceCh" Content="Force Channels (-ac):" Checked="AnyOption_Changed" Unchecked="AnyOption_Changed" VerticalAlignment="Center" Foreground="{DynamicResource AvTextBrush}" Margin="0,0,6,0"/>
+                                                <TextBox x:Name="TxtAudCh" Width="44" Text="2" Padding="5,3" TextChanged="AnyOption_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                            </StackPanel>
+                                            <CheckBox x:Name="ChkAudLoudnorm" Content="Loudness Normalization (loudnorm)" Checked="AnyOption_Changed" Unchecked="AnyOption_Changed" VerticalAlignment="Center" Foreground="{DynamicResource AvTextBrush}" Margin="0,4,0,4"/>
+                                        </WrapPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Window-Specific Bottom "Remember settings?" Checkbox (Shown in Compressed, Lossless, Combine & Extract Clip) -->
+                        <Border x:Name="PanelRememberFooter" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="ChkRememberHub"
+                                          Grid.Column="0"
+                                          Content="Remember settings?"
+                                          FontSize="13.5"
+                                          FontWeight="SemiBold"
+                                          Checked="AnyOption_Changed"
+                                          Unchecked="AnyOption_Changed"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,14,0"
+                                          Foreground="{DynamicResource AvTextBrush}"/>
+                                <TextBlock x:Name="TxtRememberHint"
+                                           Grid.Column="1"
+                                           Text="Saved independently for Compressed mode"
+                                           HorizontalAlignment="Right"
+                                           TextAlignment="Right"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource AvSubBrush}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- =========================================================================
+                             SETTINGS VIEW: Segregated into 3 Visibly Drawn Standalone Windows/Boxes!
+                             ========================================================================= -->
+                        <StackPanel x:Name="PanelSettings" Visibility="Collapsed" Margin="0,0,4,10">
+
+                            <!-- VISIBLY DRAWN BOX 1: Settings, Codecs, Quality & Theme -->
+                            <Border Background="{DynamicResource AvSurfaceBrush}"
+                                    BorderBrush="{DynamicResource AvBorderBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="6"
+                                    Padding="18,16"
+                                    Margin="0,0,0,16">
+                                <StackPanel>
+                                    <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
+                                        <TextBlock Text="Settings, Codecs, Quality &amp; Window Theme" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,3,18,5"/>
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <Button x:Name="BtnSettingsCopyEncoders" Content="Copy: ffmpeg -encoders (Opens CMD, Right-Click to Paste)" Click="BtnCopyEncoders_Click" Padding="12,5" Margin="0,3,10,5"/>
+                                            <Button Content="Open AppData Config Folder" Click="BtnOpenAppData_Click" Padding="12,5" Margin="0,3,10,5"/>
+                                            <Button Content="Show First-Run Welcome Banner" Click="BtnShowWelcomeAgain_Click" Padding="12,5" Margin="0,3,0,5"/>
+                                        </WrapPanel>
+                                    </WrapPanel>
+
+                                    <!-- Encoders & Containers Row -->
+                                    <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,16,4">
+                                            <TextBlock Text="Lossless Codec:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox x:Name="TxtSetLossless" Width="125" Padding="6,3" TextChanged="SettingsField_Changed" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,22,4">
+                                            <TextBlock Text="Lossless Ext:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox x:Name="TxtSetExtLossless" Width="68" Padding="6,3" TextChanged="SettingsField_Changed" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}" ToolTip="Blank = match input container"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,16,4">
+                                            <TextBlock Text="Compressed Codec:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox x:Name="TxtSetCompressed" Width="125" Padding="6,3" TextChanged="SettingsField_Changed" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,4">
+                                            <TextBlock Text="Compressed Ext:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox x:Name="TxtSetExtCompressed" Width="68" Padding="6,3" TextChanged="SettingsField_Changed" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}" ToolTip="Blank = match input container"/>
+                                        </StackPanel>
+                                    </WrapPanel>
+
+                                    <!-- Original AHK Mode & Encoder Guidance -->
+                                    <TextBlock Foreground="{DynamicResource AvSubBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,14" LineHeight="18"
+                                               Text="Recommended by Mode — Lossless: utvideo (avi/mkv) or prores_ks (mov) for smooth NLE timeline scrubbing on short clips (huge files!). Compressed: hevc_nvenc / h264_nvenc (NVIDIA GPU) or libx264 / libx265 (CPU). Leave Ext blank to match input container (mp4, mov, mkv, avi)."/>
+
+                                    <!-- Quality Mode, Quality Value & Default Audio Re-Encode -->
+                                    <WrapPanel Margin="0,0,0,6" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,16,4">
+                                            <TextBlock Text="Quality Mode:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <ComboBox x:Name="CmbQualityProfile" Width="130" SelectionChanged="CmbQualityProfile_SelectionChanged">
+                                                <ComboBoxItem Content="NVENC_QP"/>
+                                                <ComboBoxItem Content="BITRATE"/>
+                                                <ComboBoxItem Content="CRF"/>
+                                                <ComboBoxItem Content="CUSTOM"/>
+                                                <ComboBoxItem Content="NONE"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,22,4">
+                                            <TextBlock Text="Quality Value:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox x:Name="TxtQualityVal" Width="68" Padding="6,3" TextChanged="SettingsField_Changed" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,16,4">
+                                            <TextBlock Text="Audio Re-Encode Codec:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox x:Name="TxtAudCodec" Width="76" Padding="6,3" TextChanged="SettingsField_Changed" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,4">
+                                            <TextBlock Text="Audio Bitrate:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox x:Name="TxtAudBitrate" Width="76" Padding="6,3" TextChanged="SettingsField_Changed" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                        </StackPanel>
+                                    </WrapPanel>
+
+                                    <!-- Dynamic Quality Recommendations (Restored from AHK Set_QualProfileChanged!) -->
+                                    <TextBlock x:Name="TxtQualityHint"
+                                               FontFamily="Cascadia Mono, Consolas"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource AvSubBrush}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,0,0,10"/>
+
+                                    <!-- Custom Quality Template Row (Shown when Quality Mode = CUSTOM) -->
+                                    <Grid x:Name="PanelCustomQualityTemplate" Visibility="Collapsed" Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">Custom Quality Template (Include {Q} or {BR}):</TextBlock>
+                                        <TextBox x:Name="TxtQualityCustomTemplate" Grid.Column="1" TextChanged="SettingsField_Changed" FontFamily="Cascadia Mono, Consolas" Padding="6,3" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                    </Grid>
+
+                                    <!-- Optional ffmpeg.exe Path Row -->
+                                    <Grid Margin="0,2,0,14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Optional ffmpeg.exe Path (Blank = Windows PATH):" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBox x:Name="TxtSetFfmpegExe" Grid.Column="1" TextChanged="SettingsField_Changed" FontFamily="Cascadia Mono, Consolas" Padding="6,3" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                        <Button Grid.Column="2" Content="Browse..." Click="BtnBrowseFfmpegExe_Click" Padding="12,4" Margin="10,0,0,0"/>
+                                    </Grid>
+
+                                    <!-- Theme Selector + 5-Hex Custom Theme Editor (Matching Original AHK Fields!) -->
+                                    <Border BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                                        <StackPanel>
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,16,3">
+                                                    <TextBlock Text="Window Theme:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                    <ComboBox x:Name="CmbTheme" Width="120" SelectionChanged="CmbTheme_SelectionChanged">
+                                                        <ComboBoxItem Content="Dark"/>
+                                                        <ComboBoxItem Content="Light"/>
+                                                        <ComboBoxItem Content="Custom"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <TextBlock Text="Choose Dark, Light, or Custom 6-digit hex colors." Foreground="{DynamicResource AvSubBrush}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,3,0,3"/>
+                                            </WrapPanel>
+
+                                            <!-- Custom Theme 6-Element Hex Editor (Visible when Theme = Custom!) -->
+                                            <StackPanel x:Name="PanelCustomTheme" Visibility="Collapsed" Margin="0,12,0,0">
+                                                <Grid Margin="0,0,0,8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock x:Name="TxtCustomHexHint" Grid.Column="0" Text="Custom Theme Colors — Enter 6-digit hex RGB (0–9, A–F) for each UI element:" Foreground="{DynamicResource AvSubBrush}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                    <Button Grid.Column="1" Content="Reset Custom Defaults" Click="BtnResetCustomTheme_Click" VerticalAlignment="Center" Padding="10,3" FontSize="11.5"/>
+                                                </Grid>
+
+                                                <UniformGrid Columns="6">
+                                                    <StackPanel Margin="0,0,8,0">
+                                                        <TextBlock Text="Main BG" FontSize="11.5" Foreground="{DynamicResource AvSubBrush}" Margin="0,0,0,4"/>
+                                                        <DockPanel>
+                                                            <Border x:Name="SwatchCustomBg" Width="18" Height="24" CornerRadius="3" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" Margin="0,0,5,0" DockPanel.Dock="Left"/>
+                                                            <TextBox x:Name="TxtCustomBg" MaxLength="6" FontFamily="Cascadia Mono, Consolas" CharacterCasing="Upper" Padding="5,3" TextChanged="CustomThemeHex_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                                        </DockPanel>
+                                                    </StackPanel>
+
+                                                    <StackPanel Margin="0,0,8,0">
+                                                        <TextBlock Text="Main Text" FontSize="11.5" Foreground="{DynamicResource AvSubBrush}" Margin="0,0,0,4"/>
+                                                        <DockPanel>
+                                                            <Border x:Name="SwatchCustomText" Width="18" Height="24" CornerRadius="3" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" Margin="0,0,5,0" DockPanel.Dock="Left"/>
+                                                            <TextBox x:Name="TxtCustomText" MaxLength="6" FontFamily="Cascadia Mono, Consolas" CharacterCasing="Upper" Padding="5,3" TextChanged="CustomThemeHex_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                                        </DockPanel>
+                                                    </StackPanel>
+
+                                                    <StackPanel Margin="0,0,8,0">
+                                                        <TextBlock Text="Sub-Text" FontSize="11.5" Foreground="{DynamicResource AvSubBrush}" Margin="0,0,0,4"/>
+                                                        <DockPanel>
+                                                            <Border x:Name="SwatchCustomSub" Width="18" Height="24" CornerRadius="3" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" Margin="0,0,5,0" DockPanel.Dock="Left"/>
+                                                            <TextBox x:Name="TxtCustomSub" MaxLength="6" FontFamily="Cascadia Mono, Consolas" CharacterCasing="Upper" Padding="5,3" TextChanged="CustomThemeHex_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                                        </DockPanel>
+                                                    </StackPanel>
+
+                                                    <StackPanel Margin="0,0,8,0">
+                                                        <TextBlock Text="Field BG" FontSize="11.5" Foreground="{DynamicResource AvSubBrush}" Margin="0,0,0,4"/>
+                                                        <DockPanel>
+                                                            <Border x:Name="SwatchCustomFieldBg" Width="18" Height="24" CornerRadius="3" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" Margin="0,0,5,0" DockPanel.Dock="Left"/>
+                                                            <TextBox x:Name="TxtCustomFieldBg" MaxLength="6" FontFamily="Cascadia Mono, Consolas" CharacterCasing="Upper" Padding="5,3" TextChanged="CustomThemeHex_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                                        </DockPanel>
+                                                    </StackPanel>
+
+                                                    <StackPanel Margin="0,0,8,0">
+                                                        <TextBlock Text="Field Text" FontSize="11.5" Foreground="{DynamicResource AvSubBrush}" Margin="0,0,0,4"/>
+                                                        <DockPanel>
+                                                            <Border x:Name="SwatchCustomFieldText" Width="18" Height="24" CornerRadius="3" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" Margin="0,0,5,0" DockPanel.Dock="Left"/>
+                                                            <TextBox x:Name="TxtCustomFieldText" MaxLength="6" FontFamily="Cascadia Mono, Consolas" CharacterCasing="Upper" Padding="5,3" TextChanged="CustomThemeHex_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                                        </DockPanel>
+                                                    </StackPanel>
+
+                                                    <StackPanel>
+                                                        <TextBlock Text="Highlight / Check" FontSize="11.5" Foreground="{DynamicResource AvSubBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
+                                                        <DockPanel>
+                                                            <Border x:Name="SwatchCustomAccent" Width="18" Height="24" CornerRadius="3" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" Margin="0,0,5,0" DockPanel.Dock="Left"/>
+                                                            <TextBox x:Name="TxtCustomAccent" MaxLength="6" FontFamily="Cascadia Mono, Consolas" CharacterCasing="Upper" Padding="5,3" TextChanged="CustomThemeHex_TextChanged" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+                                                        </DockPanel>
+                                                    </StackPanel>
+                                                </UniformGrid>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- VISIBLY DRAWN BOX 2: Additional FFmpeg Input & Output Flags -->
+                            <Border Background="{DynamicResource AvSurfaceBrush}"
+                                    BorderBrush="{DynamicResource AvBorderBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="6"
+                                    Padding="18,16"
+                                    Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="Additional FFmpeg Input &amp; Output Flags" FontSize="15.5" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                    <TextBlock Text="&quot;Input Flags&quot; are added right before FFmpeg assigns the -i input file. &quot;Output Flags&quot; are added right before FFmpeg assigns the output file." Foreground="{DynamicResource AvSubBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                                    <Grid Margin="0,0,0,5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Input Flags (Before -i):" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <Button Grid.Column="1" Content="Reset Default" Click="BtnResetInputFlags_Click" VerticalAlignment="Center" Padding="10,3" FontSize="11.5"/>
+                                    </Grid>
+                                    <TextBox x:Name="TxtInputFlags" TextChanged="SettingsField_Changed" FontFamily="Cascadia Mono, Consolas" Margin="0,0,0,12" Padding="7,4" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+
+                                    <Grid Margin="0,0,0,5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Output Flags (Before Output File):" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <Button Grid.Column="1" Content="Reset Default" Click="BtnResetOutputFlags_Click" VerticalAlignment="Center" Padding="10,3" FontSize="11.5"/>
+                                    </Grid>
+                                    <TextBox x:Name="TxtOutputFlags" TextChanged="SettingsField_Changed" FontFamily="Cascadia Mono, Consolas" Padding="7,4" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}"/>
+
+                                    <Border BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
+                                        <StackPanel>
+                                            <CheckBox x:Name="ChkInjectSyncSafe"
+                                                      Content="Inject Sync-Safe flags to prevent Video/Audio Desync"
+                                                      IsChecked="True"
+                                                      FontWeight="SemiBold"
+                                                      Checked="ChkInjectSyncSafe_Changed"
+                                                      Unchecked="ChkInjectSyncSafe_Changed"
+                                                      Foreground="{DynamicResource AvTextBrush}"/>
+                                            <TextBlock Text="Automatically applies timestamp &amp; audio-PTS alignment (-avoid_negative_ts make_zero, aresample=async=1:first_pts=0) only in modes where safe."
+                                                       Foreground="{DynamicResource AvSubBrush}"
+                                                       FontSize="11.5"
+                                                       TextWrapping="Wrap"
+                                                       Margin="24,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- VISIBLY DRAWN BOX 3: FFmpeg Flag Examples Cookbook -->
+                            <Border Background="{DynamicResource AvSurfaceBrush}"
+                                    BorderBrush="{DynamicResource AvBorderBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="6"
+                                    Padding="18,16">
+                                <StackPanel>
+                                    <WrapPanel Margin="0,0,0,4" VerticalAlignment="Center">
+                                        <TextBlock Text="FFmpeg Flag Examples Cookbook" FontSize="15.5" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,2"/>
+                                        <TextBlock Text="Be careful: some codecs don't support every flag!" Foreground="{DynamicResource AvSubBrush}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,2"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="Click +I (Input Flags) or +O (Output Flags) to append directly above — or save your own custom flag notes below." Foreground="{DynamicResource AvSubBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                                    <!-- Explicit ScrollViewer with Sleek Thin ScrollBar & MouseWheel Support -->
+                                    <Border BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="5" Background="{DynamicResource AvFieldBgBrush}" Padding="12,10,6,10" Margin="0,0,0,12">
+                                        <ScrollViewer x:Name="FlagCookbookScroll"
+                                                      Height="220"
+                                                      VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled"
+                                                      PreviewMouseWheel="FlagCookbookScroll_PreviewMouseWheel">
+                                            <ItemsControl x:Name="FlagExamplesItems" Margin="0,0,10,0"/>
+                                        </ScrollViewer>
+                                    </Border>
+
+                                    <!-- Add Custom Flag Note Row -->
+                                    <Grid Margin="0,2,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="145"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="CmbNewFlagCat" Grid.Column="0" SelectedIndex="1">
+                                            <ComboBoxItem Content="INPUT"/>
+                                            <ComboBoxItem Content="OUTPUT"/>
+                                            <ComboBoxItem Content="DIAGNOSTICS"/>
+                                        </ComboBox>
+                                        <TextBox x:Name="TxtNewFlag" Grid.Column="2" Padding="6,4" FontFamily="Cascadia Mono, Consolas" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}" ToolTip="Flag, e.g. -preset p7"/>
+                                        <TextBox x:Name="TxtNewFlagDesc" Grid.Column="4" Padding="6,4" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}" ToolTip="What this flag does..."/>
+                                        <Button Grid.Column="6" Content="Save Flag Note" Click="BtnAddFlagNote_Click" Padding="14,5" FontWeight="SemiBold"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- Row 3: Bottom Persistent Output Folder & Command Trust Dock (Shows ONLY Choose Output Folder when in Settings & Flags!) -->
+        <Border Grid.Row="3" Background="{DynamicResource AvSurfaceBrush}" BorderBrush="{DynamicResource AvBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,12,0,0">
+            <StackPanel>
+                <Grid x:Name="DockOutputFolderRow" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Output Folder:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox x:Name="TxtOutputDir" Grid.Column="1" TextChanged="TxtOutputDir_TextChanged" FontFamily="Cascadia Mono, Consolas" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}" Padding="6,4"/>
+                    <Button x:Name="BtnOpenOutputDir" Grid.Column="2" Content="Open" Click="BtnOpenOutputDir_Click" Padding="12,5" Margin="8,0,0,0" ToolTip="Open Output Folder in Windows Explorer"/>
+                    <Button Grid.Column="3" Content="Choose Output Folder..." Click="BtnBrowseOutput_Click" Padding="12,5" Margin="8,0,0,0"/>
+                </Grid>
+
+                <StackPanel x:Name="PanelBottomCommandArea">
+                    <TextBox x:Name="TxtCommandPreview" IsReadOnly="True" TextWrapping="Wrap" Height="74" VerticalScrollBarVisibility="Auto"
+                             FontFamily="Cascadia Mono, Consolas" FontSize="12.5" Background="{DynamicResource AvFieldBgBrush}" Foreground="{DynamicResource AvFieldTextBrush}" Padding="8" Margin="0,0,0,10"/>
+
+                    <!-- Action Buttons + Live Operation Status Line Directly to the Right -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button x:Name="BtnCopyOpenCmd" Grid.Column="0" Content="Copy &amp; Open CMD" FontWeight="Bold" Click="BtnCopyOpenCmd_Click" Padding="16,8" Margin="0,0,10,0" VerticalAlignment="Center" Cursor="Hand"/>
+
+                        <Button x:Name="BtnRunDirect" Grid.Column="1" Content="Run Prompt On-Screen" Click="BtnRunDirect_Click" Padding="14,8" Margin="0,0,16,0" VerticalAlignment="Center" Cursor="Hand"/>
+
+                        <TextBlock x:Name="TxtRunStatus"
+                                   Grid.Column="2"
+                                   VerticalAlignment="Center"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource AvSubBrush}"/>
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
