@@ -1,20 +1,73 @@
-# AntVenom's Clip Mixer — v1.0.0 (Windows 11 C# / .NET 8 WPF)
+# AntVenom's Clip Mixer
 
-Ported from the 2,926-line AutoHotkey v1.1 script into a single-window native Windows 11 WPF desktop studio.
+**Cut, join, and remix video clips without re-rendering them.**
 
-## Highlights in v1.0.0
-1. **Dual Release Build Script (`build-win11-exe.bat`)**: One double-click builds **both** distribution flavors:
-   - `publish\Lightweight\AntVenomClipMixer.exe` (**~200 KB** framework-dependent single-file `.exe`; uses Windows' shared .NET 8 Desktop Runtime and prompts to install if missing).
-   - `publish\Standalone\AntVenomClipMixer.exe` (**~65 MB** LZ4-compressed self-contained single-file `.exe`; runs on any clean Windows 10/11 PC with zero installs).
-2. **Segregated Settings Windows**: `Settings, Codecs, Quality & Window Theme`, `Additional FFmpeg Input & Output Flags`, and `FFmpeg Flag Examples Cookbook` each live inside their own visibly drawn box, complete with recommended encoder/container and quality hints (`20 = Sharp, 25 = Good, 30 = Meh`).
-3. **Custom Theme 6-Hex Editor**: Selecting `Custom` under Window Theme reveals the 6 editable 6-digit hex color boxes (`Main BG`, `Main Text`, `Sub-Text`, `Field BG`, `Field Text`, `Highlight`) with live color swatches and instant preview.
-4. **Unified `Encode` Tab + `Clip & Mix` Tab**: The streamlined 4-tab top menu bar (`Encode`, `Combine`, `Clip & Mix`, `Settings`) consolidates Compressed and Lossless encoding under `Encode`, while `Clip & Mix` handles multi-clip timecode extraction, non-chronological stitched single-video editing (`Export All Clips as One Video`) with spanning external audio tracks, track shuffling/mixing, and space-efficient per-track audio extraction (`↗` for lossless stream copy or `↗↗` for chosen codec & volume across all `Audio Options` windows).
-5. **Custom `Icon.ico` & Per-Mode Independent Profiles**: `Icon.ico` is embedded into both `.exe` editions and the clean `AntVenom's Clip Mixer` window title bar (with `v1.0.0` shown below the brand title inside `Settings`). Every mode saves its own options & `Remember settings?` state in `%AppData%\AntVenom\ClipMixer\Settings.json`.
+Clip Mixer is a Windows front-end for [FFmpeg](https://ffmpeg.org). Trimming a clip, joining a few recordings, or changing the volume of one audio track shouldn't mean re-encoding the whole video. Clip Mixer copies the original video stream wherever it can, so those jobs finish quickly and the picture stays exactly as it was recorded. When you do want to re-encode, that's one click away.
 
-## Keyframe-Aware Cutting
-Copied clips must start on a keyframe, so `Clip & Mix` reads every keyframe when a video is opened. Start points snap to keyframes (`<` and `>` step between them) and end points snap to the nearest frame that can be cut cleanly. Turn on `Re-encode Video` (Compressed or Lossless) to start and stop on any frame instead. `Export All Clips as One Video` without re-encoding writes temporary segments to the output folder, so it briefly needs about twice the finished file's space.
+## What it does
 
-## Building Both Windows `.exe` Editions
-1. Install the **.NET 8 SDK** (`winget install Microsoft.DotNet.SDK.8`).
-2. Double-click `build-win11-exe.bat` (or run `dotnet run` during development).
-3. Grab both finished executables from `publish\Lightweight\` (~200 KB) and `publish\Standalone\` (~65 MB)!
+### Clip & Mix
+Trim one or more ranges out of a video, by time or by frame number. Export each range as its own file, or stitch them all into a single video in any order you like.
+
+### Combine
+Join separate videos into one. Clip Mixer compares the files first, and only offers the fast, no re-encode route when they're compatible.
+
+### Encode
+Process a whole list of videos in one go:
+
+- **Compressed** makes smaller files, with H.264 by default.
+- **Lossless** makes editing-friendly files, with ProRes by default.
+- **Audio Only** copies every audio track of every video to its own file. Drop in a whole folder to extract hundreds at once.
+
+Compressed and Lossless can also resize, rotate, flip, and change the frame rate.
+
+### Audio Options
+Available in all three tabs, and built with multi-track recordings in mind. Choose which tracks to keep, then reorder them, rename them, set their volume, or mix them into one. You can also add outside audio files, normalize loudness, or save any single track to its own file. In Clip & Mix and Combine, changing the audio doesn't force the video to be re-encoded.
+
+## How cutting works
+
+Most video formats store only an occasional complete picture, called a **keyframe**. The frames between keyframes depend on their neighbors, so a clip that's copied rather than re-encoded has to start on one.
+
+Clip Mixer reads the real keyframe positions from each video and works with them:
+
+| | Start point | End point | Video quality |
+|---|---|---|---|
+| **Copied** (default) | Snaps to a keyframe | Snaps to the nearest clean frame | Identical to the source |
+| **Re-encode Video** | Any frame | Any frame | Depends on your Compressed or Lossless settings |
+
+The **‹** and **›** buttons step from one keyframe to the next. If you need a start point that falls between them, turn on **Re-encode Video**.
+
+> Stitching clips without re-encoding writes temporary files to the output folder. Leave free space for about twice the size of the finished video.
+
+## Getting started
+
+You'll need:
+
+- Windows 10 or 11 (64-bit)
+- [FFmpeg](https://ffmpeg.org/download.html), with `ffmpeg.exe` and `ffprobe.exe` in the same folder. Add that folder to your Windows PATH, or point Clip Mixer to `ffmpeg.exe` in Settings.
+
+Then:
+
+1. Open Clip Mixer and confirm your default codecs on the welcome screen.
+2. Drag in your videos, or click **Open Videos**.
+3. Pick a tab, choose your options, and set an output folder.
+4. Click **Run Prompt On-Screen** to run the job inside the app, or **Copy & Open CMD** to paste the command into a terminal yourself.
+
+The full FFmpeg command is always shown before you run it. With the default flags, existing files are skipped, never overwritten.
+
+**Supported video files:** MP4, MOV, MKV, AVI, WMV, M4V, TS, MTS, M2TS, FLV, WebM, MPG, MPEG
+
+## Settings
+
+Choose your codecs, quality, file extensions, and extra FFmpeg flags, along with a dark, light, or custom color theme. Each mode remembers its own options. Everything is stored in `%AppData%\AntVenom\ClipMixer`.
+
+## Building from source
+
+Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) or newer, then run `build-win11-exe.bat`. It builds two versions:
+
+| Version | Location | Size | Requires |
+|---|---|---|---|
+| Lightweight | `publish\Lightweight` | Under 1 MB | .NET 8 Desktop Runtime |
+| Standalone | `publish\Standalone` | About 70 MB | Nothing extra |
+
+Both still need FFmpeg.
