@@ -715,6 +715,27 @@ public partial class MainWindow : Window
             res["AvAccentBrush"] = BrushFromHex("FF4444");
             res["AvSelectionBgBrush"] = TranslucentBrushFromHex("FF4444", 0x33);
         }
+
+        ApplyThemeToWindowFrame();
+    }
+
+    private void ApplyThemeToWindowFrame()
+    {
+        var res = Application.Current.Resources;
+        Color bg = ((SolidColorBrush)res["AvBgBrush"]).Color;
+        WindowFrame.Apply(
+            this,
+            caption: bg,
+            text: ((SolidColorBrush)res["AvTextBrush"]).Color,
+            border: ((SolidColorBrush)res["AvBorderBrush"]).Color,
+            dark: !IsLightHex($"{bg.R:X2}{bg.G:X2}{bg.B:X2}"));
+    }
+
+    // The constructor applies the theme before the window has a handle, so the frame is colored here
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ApplyThemeToWindowFrame();
     }
 
     private static SolidColorBrush BrushFromHex(string? hex6, string fallback = "111111")
@@ -2117,32 +2138,8 @@ public partial class MainWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(6, 0, 10, 0)
             };
-            var startPanel = new DockPanel { LastChildFill = true };
-            Button? prevKeyBtn = null, nextKeyBtn = null;
-            if (snapIndex is { EveryFrameIsKeyframe: false })
-            {
-                Button MakeKeyButton(string glyph, string tip)
-                {
-                    var btn = new Button
-                    {
-                        Content = glyph,
-                        Width = 17,
-                        Height = 26,
-                        Padding = new Thickness(0),
-                        Margin = new Thickness(3, 0, 0, 0),
-                        VerticalAlignment = VerticalAlignment.Center,
-                        ToolTip = tip
-                    };
-                    DockPanel.SetDock(btn, Dock.Left);
-                    startPanel.Children.Add(btn);
-                    return btn;
-                }
-                prevKeyBtn = MakeKeyButton("‹", "Previous keyframe");
-                nextKeyBtn = MakeKeyButton("›", "Next keyframe");
-            }
-            startPanel.Children.Add(startSlider);
-            Grid.SetColumn(startPanel, 3);
-            rowGrid.Children.Add(startPanel);
+            Grid.SetColumn(startSlider, 3);
+            rowGrid.Children.Add(startSlider);
 
             var endLbl = new TextBlock
             {
@@ -2393,9 +2390,6 @@ public partial class MainWindow : Window
                 if (_suppressTimecodeSync || localSuppress) return;
                 SetEnd(SliderToSeconds(e.NewValue));
             };
-
-            if (prevKeyBtn is not null) prevKeyBtn.Click += (_, _) => SetStart(snapIndex!.PreviousStart(item.StartSeconds));
-            if (nextKeyBtn is not null) nextKeyBtn.Click += (_, _) => SetStart(snapIndex!.NextStart(item.StartSeconds));
 
             bool TryReadBox(TextBox box, out double sec)
             {
@@ -2648,7 +2642,7 @@ public partial class MainWindow : Window
         bool isExtract = _activeModeKey == "Extract";
         bool isSettings = _activeModeKey == "Settings";
 
-        // Within Settings, nudge "AntVenom's Clip Mixer" upward slightly and display "v1.0.0" below it in subtext color
+        // Within Settings, nudge "AntVenom's Clip Mixer" upward slightly and display the version below it in subtext color
         if (TxtAppBrandTitle is not null && TxtAppVersionSub is not null)
         {
             TxtAppBrandTitle.Margin = isSettings ? new Thickness(0, -2, 0, 0) : new Thickness(0);
