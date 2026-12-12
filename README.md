@@ -135,6 +135,16 @@ build-win11-exe.bat
 
 Both versions are built into the `publish` folder.
 
+## License
+
+Clip Mixer is free to use, and its source code is available under the [MIT License with the Commons Clause](LICENSE). In short:
+
+- ✅ **Use it for anything, including paid work.** Whatever you make with it is yours.
+- ✅ **Change it and share it for free**, as long as you include the license and credit.
+- ❌ **Don't sell it**, or a product or service that's mostly Clip Mixer.
+
+This is only a summary. The [LICENSE](LICENSE) file has the actual terms.
+
 ---
 
 <div align="center">
