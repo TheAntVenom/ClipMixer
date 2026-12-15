@@ -68,6 +68,7 @@ public partial class MainWindow : Window
     private string? _overrideCommandPreview;
     private bool _isRunningDirect;
     private CancellationTokenSource? _directRunCts;
+    private bool _closeWhenRunStops;
     private CancellationTokenSource? _frameIndexCts;
     private bool _frameIndexLoading;
 
@@ -214,6 +215,32 @@ public partial class MainWindow : Window
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (_settings is null) return;
+
+        // Closing used to leave FFmpeg running in the background, so stop it first and close once it has exited
+        if (_isRunningDirect)
+        {
+            e.Cancel = true;
+            if (_closeWhenRunStops) return;
+
+            var answer = MessageBox.Show(
+                this,
+                "FFmpeg is still running. Stop it and close Clip Mixer?\n\nThe file it's working on will be left unfinished.",
+                "Close Clip Mixer?",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes) return;
+            if (!_isRunningDirect)
+            {
+                Dispatcher.BeginInvoke(Close); // The run finished while the question was open
+                return;
+            }
+
+            _closeWhenRunStops = true;
+            SetRunStatus("Stopping FFmpeg before closing...", "F59E0B");
+            _directRunCts?.Cancel();
+            return;
+        }
 
         Rect bounds = WindowState == WindowState.Normal
             ? new Rect(Left, Top, Width, Height)
@@ -3016,6 +3043,9 @@ public partial class MainWindow : Window
             EstimateExpectedDurationSec(),
             "Completed! Output file(s) finished writing to Output Folder.");
         await FfmpegScriptBuilder.CleanUpStitchTempAsync(stitchTemp); // Only has work to do after a cancelled run
+
+        if (_closeWhenRunStops)
+            Close();
     }
 
     private async Task RunFfmpegCommandDirectCoreAsync(string cmd, double totalExpectedSec, string successMessage)
