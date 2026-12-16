@@ -1,7 +1,7 @@
 @echo off
 setlocal
 echo =====================================================================
-echo Building AntVenom's Clip Mixer v1.0.2 - Dual Release Publisher
+echo Building AntVenom's Clip Mixer v1.0.3 - Dual Release Publisher
 echo =====================================================================
 echo.
 echo [1/2] Building Lightweight Edition (~200 KB, uses .NET 8 Desktop Runtime)...
@@ -15,7 +15,7 @@ if %ERRORLEVEL% NEQ 0 goto :error
 
 echo.
 echo =====================================================================
-echo SUCCESS! Both v1.0.2 Windows executables are ready to distribute:
+echo SUCCESS! Both v1.0.3 Windows executables are ready to distribute:
 echo.
 echo   1) Lightweight (~200 KB - uses shared .NET 8 Desktop Runtime):
 echo      %~dp0publish\Lightweight\AntVenomClipMixer.exe

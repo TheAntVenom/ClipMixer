@@ -22,7 +22,7 @@
                     <Image Source="pack://application:,,,/AntVenomClipMixer;component/Icon.ico" Width="22" Height="22" Margin="0,0,9,0" VerticalAlignment="Center" Cursor="Hand" RenderOptions.BitmapScalingMode="HighQuality" MouseLeftButtonUp="ImgBrandIcon_MouseLeftButtonUp"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="TxtAppBrandTitle" Text="AntVenom's Clip Mixer" FontSize="17" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtAppVersionSub" Text="v1.0.2" FontSize="11" Foreground="{DynamicResource AvSubBrush}" Visibility="Collapsed" Margin="0,-2,0,-2"/>
+                        <TextBlock x:Name="TxtAppVersionSub" Text="v1.0.3" FontSize="11" Foreground="{DynamicResource AvSubBrush}" Visibility="Collapsed" Margin="0,-2,0,-2"/>
                     </StackPanel>
                 </StackPanel>
                 <RadioButton x:Name="TabEncode" GroupName="MainNavTabs" Style="{StaticResource ModeSelectorRadioStyle}" Content="Encode" IsChecked="True" Checked="ModeTab_Checked"/>

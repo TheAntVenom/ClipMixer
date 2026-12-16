@@ -10,9 +10,9 @@
     <RootNamespace>AntVenomClipMixer</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Icon.ico</ApplicationIcon>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <Authors>AntVenom</Authors>
-    <Description>AntVenom's Clip Mixer v1.0.2 - Single-Window Windows 11 Script Studio</Description>
+    <Description>AntVenom's Clip Mixer v1.0.3 - Single-Window Windows 11 Script Studio</Description>
     <DefaultItemExcludes>$(DefaultItemExcludes);_test/**;publish/**</DefaultItemExcludes>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>

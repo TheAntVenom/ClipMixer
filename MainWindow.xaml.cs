@@ -2403,11 +2403,11 @@ public partial class MainWindow : Window
             {
                 if (_suppressTimecodeSync || localSuppress) return;
                 double sec = SliderToSeconds(e.NewValue);
-                // Arrow keys move less than one keyframe gap, so step to the neighbouring keyframe instead of snapping back
+                // A click beside the thumb moves less than one keyframe gap, so step to the neighbouring keyframe instead of snapping back
                 if (snapIndex is not null && !startSlider.IsMouseCaptureWithin &&
                     Math.Abs(snapIndex.SnapStart(sec) - item.StartSeconds) < 0.0005)
                 {
-                    sec = sec > item.StartSeconds ? snapIndex.NextStart(item.StartSeconds) : snapIndex.PreviousStart(item.StartSeconds);
+                    sec = e.NewValue > e.OldValue ? snapIndex.NextStart(item.StartSeconds) : snapIndex.PreviousStart(item.StartSeconds);
                 }
                 SetStart(sec);
             };
@@ -2416,6 +2416,36 @@ public partial class MainWindow : Window
             {
                 if (_suppressTimecodeSync || localSuppress) return;
                 SetEnd(SliderToSeconds(e.NewValue));
+            };
+
+            // The slider's own arrow-key step is a tenth of a tick, which snapping rounds back (or the wrong way),
+            // so arrow keys step to the next usable point themselves: a keyframe or clean end when copying, else one frame
+            double StepFrame(double sec, bool forward) =>
+                ClipFrameToSeconds(Math.Max(0, SecondsToClipFrame(sec) + (forward ? 1 : -1)));
+
+            static bool? ArrowDirection(Key key) => key switch
+            {
+                Key.Right or Key.Up => true,
+                Key.Left or Key.Down => false,
+                _ => null
+            };
+
+            startSlider.PreviewKeyDown += (_, e) =>
+            {
+                if (ArrowDirection(e.Key) is not bool forward) return;
+                e.Handled = true;
+                SetStart(snapIndex is null
+                    ? StepFrame(item.StartSeconds, forward)
+                    : forward ? snapIndex.NextStart(item.StartSeconds) : snapIndex.PreviousStart(item.StartSeconds));
+            };
+
+            endSlider.PreviewKeyDown += (_, e) =>
+            {
+                if (ArrowDirection(e.Key) is not bool forward) return;
+                e.Handled = true;
+                SetEnd(snapIndex is null
+                    ? StepFrame(item.EndSeconds, forward)
+                    : forward ? snapIndex.NextEnd(item.EndSeconds, item.StartSeconds) : snapIndex.PreviousEnd(item.EndSeconds, item.StartSeconds));
             };
 
             bool TryReadBox(TextBox box, out double sec)

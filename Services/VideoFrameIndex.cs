@@ -109,6 +109,18 @@ public sealed class VideoFrameIndex
     /// <summary>Nearest clean stopping time that is after the given start.</summary>
     public double SnapEnd(double seconds, double start) => _endTimes[NearestEnd(seconds, start)];
 
+    public double PreviousEnd(double seconds, double start)
+    {
+        int i = Array.FindLastIndex(_endTimes, t => t < seconds - Tolerance);
+        return i >= 0 && _endTimes[i] > start + Tolerance ? _endTimes[i] : SnapEnd(start, start);
+    }
+
+    public double NextEnd(double seconds, double start)
+    {
+        int i = Array.FindIndex(_endTimes, t => t > seconds + Tolerance);
+        return i < 0 ? _endTimes[^1] : SnapEnd(_endTimes[i], start);
+    }
+
     public CopyCut Resolve(double start, double end)
     {
         int s = Nearest(_startTimes, start);
